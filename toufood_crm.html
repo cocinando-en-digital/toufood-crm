@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Töufood CRM</title>
+<style>
+  :root{
+    --accent:#c65d2e;
+    --accent-dark:#a6491f;
+    --ink:#2b2823;
+    --ink-soft:#6b6459;
+    --paper:#faf8f5;
+    --card:#ffffff;
+    --line:#e7e2da;
+    --line-soft:#f0ece5;
+    --ok:#4a7c59;
+    --warn:#c68a2e;
+    --danger:#b3462c;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  header{
+    background:var(--ink);
+    color:#fff;
+    padding:18px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header .brand{ display:flex; align-items:baseline; gap:10px; }
+  header .brand h1{ font-size:20px; margin:0; letter-spacing:0.3px; }
+  header .brand span{ font-size:12px; color:#c9c2b4; }
+  header .stats{ display:flex; gap:18px; font-size:13px; color:#d8d2c4; }
+  header .stats b{ color:#fff; font-size:16px; display:block; }
+  header .actions{ display:flex; gap:8px; align-items:center; }
+  .btn{
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink);
+    padding:8px 14px;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  .btn:hover{ border-color:var(--accent); color:var(--accent-dark); }
+  .btn.ghost{ background:transparent; border-color:#4a463e; color:#e9e5da; }
+  .btn.ghost:hover{ border-color:#fff; color:#fff; }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover{ background:var(--accent-dark); border-color:var(--accent-dark); }
+  .btn.small{ padding:5px 10px; font-size:12px; }
+  .save-indicator{ font-size:12px; color:#a9d3b1; }
+
+  nav{
+    display:flex; gap:4px; padding:0 24px;
+    background:var(--card); border-bottom:1px solid var(--line);
+    overflow-x:auto;
+  }
+  nav button{
+    border:none; background:none; padding:14px 16px; font-size:14px; font-weight:600;
+    color:var(--ink-soft); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap;
+  }
+  nav button:hover{ color:var(--ink); }
+  nav button.active{ color:var(--accent-dark); border-bottom-color:var(--accent); }
+
+  main{ padding:20px 24px 60px; max-width:1300px; margin:0 auto; }
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  .panel-head{
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:10px; margin-bottom:14px;
+  }
+  .filters{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{
+    border:1px solid var(--line); background:var(--card); padding:6px 12px;
+    border-radius:20px; font-size:12px; font-weight:600; color:var(--ink-soft); cursor:pointer;
+  }
+  .chip.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  table{
+    width:100%; border-collapse:collapse; background:var(--card);
+    border-radius:var(--radius); overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.04);
+  }
+  thead th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.4px;
+    color:var(--ink-soft); background:var(--line-soft); padding:10px 12px; border-bottom:1px solid var(--line);
+  }
+  tbody td{ padding:11px 12px; font-size:13px; border-bottom:1px solid var(--line-soft); vertical-align:middle; }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr{ cursor:pointer; }
+  tbody tr:hover{ background:#fbf6f0; }
+  td.notes{ color:var(--ink-soft); max-width:220px; }
+
+  .badge{ display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; }
+  .badge.prospecto{ background:#eee7f5; color:#6a4fa3; }
+  .badge.contactado{ background:#fef3d9; color:var(--warn); }
+  .badge.visitado{ background:#dbe9f7; color:#2f6a9e; }
+  .badge.demo{ background:#f7e3d3; color:var(--accent-dark); }
+  .badge.cliente{ background:#dcefdf; color:var(--ok); }
+  .badge.perdido{ background:#f4dcd6; color:var(--danger); }
+
+  .date-tag{ font-weight:600; padding:2px 7px; border-radius:6px; font-size:12px; }
+  .date-tag.overdue{ background:#f4dcd6; color:var(--danger); }
+  .date-tag.today{ background:#fef3d9; color:var(--warn); }
+  .date-tag.upcoming{ background:#eef1ec; color:var(--ink-soft); }
+
+  .del-btn{ border:none; background:none; color:#c2b8a8; cursor:pointer; font-size:15px; padding:2px 6px; }
+  .del-btn:hover{ color:var(--danger); }
+
+  .empty{
+    text-align:center; padding:50px 20px; color:var(--ink-soft); font-size:14px;
+    background:var(--card); border-radius:var(--radius);
+  }
+  .empty .big{ font-size:34px; margin-bottom:8px; }
+
+  .source-tag{
+    font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.3px;
+    padding:2px 7px; border-radius:5px; background:var(--line-soft); color:var(--ink-soft);
+  }
+
+  footer{ text-align:center; font-size:12px; color:var(--ink-soft); padding:20px; }
+
+  /* ---------- FICHA (modal) ---------- */
+  .overlay{
+    display:none; position:fixed; inset:0; background:rgba(30,27,22,0.5);
+    z-index:50; align-items:flex-start; justify-content:center; padding:30px 16px; overflow-y:auto;
+  }
+  .overlay.open{ display:flex; }
+  .ficha{
+    background:var(--card); border-radius:14px; width:100%; max-width:760px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.25); overflow:hidden;
+  }
+  .ficha-head{
+    background:var(--ink); color:#fff; padding:20px 24px; display:flex;
+    justify-content:space-between; align-items:flex-start; gap:12px;
+  }
+  .ficha-head input.name-input{
+    background:transparent; border:none; color:#fff; font-size:20px; font-weight:700;
+    font-family:inherit; width:100%; padding:2px 0; border-bottom:1px solid transparent;
+  }
+  .ficha-head input.name-input:focus{ outline:none; border-bottom:1px solid #fff; }
+  .ficha-close{ background:none; border:none; color:#d8d2c4; font-size:22px; cursor:pointer; line-height:1;}
+  .ficha-close:hover{ color:#fff; }
+  .ficha-body{ padding:22px 24px; }
+  .field-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-bottom:20px;
+  }
+  .field{ display:flex; flex-direction:column; gap:4px; }
+  .field label{ font-size:11px; text-transform:uppercase; letter-spacing:0.3px; color:var(--ink-soft); font-weight:700; }
+  .field input, .field select, .field textarea{
+    border:1px solid var(--line); border-radius:7px; padding:8px 10px; font-size:13px;
+    font-family:inherit; background:var(--paper); color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{ outline:none; border-color:var(--accent); background:#fff; }
+  .field.full{ grid-column:1 / -1; }
+
+  .section-title{
+    font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.3px;
+    color:var(--ink); margin:0 0 10px; display:flex; justify-content:space-between; align-items:center;
+  }
+
+  .visit-list{ display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+  .visit-item{
+    border:1px solid var(--line); border-radius:9px; padding:12px 14px; background:var(--paper);
+    position:relative;
+  }
+  .visit-item .visit-top{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;}
+  .visit-item .visit-date{ font-weight:700; font-size:13px; }
+  .visit-item textarea{ width:100%; border:1px solid var(--line); border-radius:6px; padding:7px 9px; font-size:13px; font-family:inherit; background:#fff; min-height:44px; }
+  .visit-item .visit-next{ margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .visit-item .visit-next label{ font-size:11px; color:var(--ink-soft); font-weight:700; }
+  .visit-item .visit-next input{ border:1px solid var(--line); border-radius:6px; padding:5px 8px; font-size:12px; }
+  .visit-del{ position:absolute; top:10px; right:10px; border:none; background:none; color:#c2b8a8; cursor:pointer; font-size:14px; }
+  .visit-del:hover{ color:var(--danger); }
+
+  .ficha-footer{
+    padding:14px 24px; border-top:1px solid var(--line); display:flex;
+    justify-content:space-between; align-items:center; background:var(--line-soft);
+  }
+
+  @media (max-width:720px){
+    header{ padding:14px 16px; } main{ padding:14px 16px 50px; } .stats{ display:none; }
+    table, thead, tbody, tr, td{ display:block; width:100%; }
+    thead{ display:none; }
+    tbody tr{ border-bottom:8px solid var(--paper); padding:8px 0; }
+    tbody td{ border:none; padding:6px 12px; }
+    tbody td::before{
+      content: attr(data-label); display:block; font-size:10px; text-transform:uppercase;
+      color:var(--ink-soft); font-weight:700; margin-bottom:2px;
+    }
+    .field-grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Töufood CRM</h1>
+    <span>Ingredientes técnicos para cocina profesional</span>
+  </div>
+  <div class="stats">
+    <div>Clientes <b id="statClientes">0</b></div>
+    <div>Visitas registradas <b id="statVisitas">0</b></div>
+    <div>Seguimientos pendientes <b id="statSeg">0</b></div>
+  </div>
+  <div class="actions">
+    <span class="save-indicator" id="saveIndicator">✓ Guardado</span>
+    <button class="btn ghost" id="exportBtn">💾 Backup (JSON)</button>
+    <button class="btn ghost" id="importBtn">📂 Importar</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+  </div>
+</header>
+
+<nav>
+  <button class="tab-btn active" data-panel="seguimientos">🔔 Seguimientos</button>
+  <button class="tab-btn" data-panel="clientes">👤 Clientes</button>
+</nav>
+
+<main>
+
+  <!-- SEGUIMIENTOS -->
+  <section class="panel active" id="panel-seguimientos">
+    <div class="panel-head">
+      <div class="filters" id="segFilters">
+        <button class="chip active" data-f="todos">Todos</button>
+        <button class="chip" data-f="overdue">Atrasados</button>
+        <button class="chip" data-f="today">Hoy</button>
+        <button class="chip" data-f="upcoming">Próximos</button>
+      </div>
+      <button class="btn" id="refreshSeg">🔄 Actualizar</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Cliente</th><th>Zona</th><th>Fase</th><th>Próximo paso</th><th>📅 Siguiente contacto</th><th>Última visita</th></tr>
+      </thead>
+      <tbody id="segBody"></tbody>
+    </table>
+    <div class="empty" id="segEmpty" style="display:none;">
+      <div class="big">✓</div>
+      Sin seguimientos pendientes ahora mismo. Abre la ficha de un cliente y añade una fecha de "siguiente contacto" en una visita.
+    </div>
+  </section>
+
+  <!-- CLIENTES -->
+  <section class="panel" id="panel-clientes">
+    <div class="panel-head">
+      <div class="filters" id="clientFilters">
+        <button class="chip active" data-f="todos">Todos</button>
+        <button class="chip" data-f="prospecto">Prospecto</button>
+        <button class="chip" data-f="contactado">Contactado</button>
+        <button class="chip" data-f="visitado">Visitado</button>
+        <button class="chip" data-f="demo">Demo</button>
+        <button class="chip" data-f="cliente">Cliente</button>
+        <button class="chip" data-f="perdido">Perdido</button>
+      </div>
+      <button class="btn primary" id="addClient">+ Nuevo cliente</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%">Nombre</th><th style="width:12%">Tipo</th><th style="width:12%">Zona</th>
+          <th style="width:11%">Fase</th><th style="width:15%">Contacto / Tel</th>
+          <th style="width:11%">Última visita</th><th style="width:17%">Próximo paso</th><th style="width:4%"></th>
+        </tr>
+      </thead>
+      <tbody id="clientBody"></tbody>
+    </table>
+    <div class="empty" id="clientEmpty" style="display:none;">
+      <div class="big">👤</div>
+      Todavía no hay clientes. Pulsa "+ Nuevo cliente" para abrir la primera ficha.
+    </div>
+  </section>
+
+</main>
+
+<footer>Töufood · Ingredientes técnicos para cocina profesional — CRM interno</footer>
+
+<!-- FICHA MODAL -->
+<div class="overlay" id="fichaOverlay">
+  <div class="ficha">
+    <div class="ficha-head">
+      <input class="name-input" id="fichaNombre" placeholder="Nombre del cliente">
+      <button class="ficha-close" id="fichaClose">✕</button>
+    </div>
+    <div class="ficha-body">
+      <div class="field-grid">
+        <div class="field">
+          <label>Tipo</label>
+          <select id="fichaTipo">
+            <option value="restaurante">Restaurante</option>
+            <option value="pasteleria">Pastelería</option>
+            <option value="heladeria">Heladería</option>
+            <option value="bar / coctelería">Bar / Coctelería</option>
+            <option value="hotel">Hotel</option>
+            <option value="catering">Catering</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Fase</label>
+          <select id="fichaFase">
+            <option value="prospecto">Prospecto</option>
+            <option value="contactado">Contactado</option>
+            <option value="visitado">Visitado</option>
+            <option value="demo">Demo</option>
+            <option value="cliente">Cliente</option>
+            <option value="perdido">Perdido</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Zona / Provincia</label>
+          <input id="fichaZona" placeholder="p.ej. Barcelona - Eixample">
+        </div>
+        <div class="field">
+          <label>Dirección</label>
+          <input id="fichaDireccion" placeholder="Calle, número">
+        </div>
+        <div class="field">
+          <label>Persona de contacto</label>
+          <input id="fichaPersona" placeholder="Nombre del chef / responsable">
+        </div>
+        <div class="field">
+          <label>Teléfono</label>
+          <input id="fichaTelefono" placeholder="600 000 000">
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input id="fichaEmail" placeholder="correo@ejemplo.com">
+        </div>
+        <div class="field">
+          <label>Producto de interés</label>
+          <input id="fichaProducto" placeholder="p.ej. proteínas vegetales">
+        </div>
+        <div class="field full">
+          <label>Notas generales</label>
+          <textarea id="fichaNotas" rows="2" placeholder="Contexto del cliente, cómo llegó, etc."></textarea>
+        </div>
+      </div>
+
+      <div class="section-title">
+        Visitas
+        <button class="btn small primary" id="addVisit">+ Registrar visita</button>
+      </div>
+      <div class="visit-list" id="visitList"></div>
+      <div class="empty" id="visitEmpty" style="display:none; padding:24px;">
+        Todavía no hay visitas registradas para este cliente.
+      </div>
+    </div>
+    <div class="ficha-footer">
+      <button class="btn" id="deleteClientBtn" style="color:var(--danger); border-color:var(--danger);">Eliminar cliente</button>
+      <button class="btn primary" id="fichaDoneBtn">Hecho</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'toufood_crm_v2';
+  let data = load();
+  let currentClientId = null;
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+      // migrar desde v1 si existe
+      const old = localStorage.getItem('toufood_crm_v1');
+      if(old){
+        const p = JSON.parse(old);
+        return { clientes: (p.clientes||[]).map(c=>({
+          id:c.id, nombre:c.nombre, tipo:'otro', fase: mapFase(c.fase), zona:c.provincia||'',
+          direccion:'', persona:'', telefono:c.contacto||'', email:'', producto:c.producto||'',
+          notas:c.notas||'', visitas: c.proximoPaso ? [{id:'v'+c.id, fecha:'', notas:c.proximoPaso, siguiente:c.llamarEl||''}] : []
+        }))};
+      }
+    }catch(e){}
+    return { clientes: [] };
+  }
+  function mapFase(f){
+    if(f==='proforma') return 'demo';
+    if(f==='ganado') return 'cliente';
+    if(['prospecto','contactado','demo','perdido'].includes(f)) return f;
+    return 'prospecto';
+  }
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    document.getElementById('saveIndicator').textContent = '✓ Guardado';
+  }
+
+  function uid(){ return 'id' + Math.random().toString(36).slice(2,10); }
+  function todayISO(){ return new Date().toISOString().slice(0,10); }
+
+  function dateClass(dateStr){
+    if(!dateStr) return '';
+    const d = new Date(dateStr+'T00:00:00');
+    const t = new Date(); t.setHours(0,0,0,0);
+    const diff = (d - t) / 86400000;
+    if(diff < 0) return 'overdue';
+    if(diff === 0) return 'today';
+    return 'upcoming';
+  }
+
+  function esc(s){
+    if(s===undefined || s===null) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function badgeHtml(val){
+    const key = (val||'').toLowerCase().replace(/\s+/g,'');
+    return `<span class="badge ${key}">${esc(val||'—')}</span>`;
+  }
+  function lastVisit(c){
+    if(!c.visitas || !c.visitas.length) return null;
+    return [...c.visitas].sort((a,b)=> (b.fecha||'').localeCompare(a.fecha||''))[0];
+  }
+  function nextContact(c){
+    if(!c.visitas) return '';
+    const withNext = c.visitas.filter(v=>v.siguiente);
+    if(!withNext.length) return '';
+    return withNext.sort((a,b)=>a.siguiente.localeCompare(b.siguiente))[0].siguiente;
+  }
+  function lastVisitNote(c){
+    const v = lastVisit(c);
+    return v ? (v.notas || '') : '';
+  }
+
+  // ---------- TABS ----------
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-'+btn.dataset.panel).classList.add('active');
+    });
+  });
+
+  // ---------- CLIENTES LIST ----------
+  let clientFilter = 'todos';
+
+  document.getElementById('addClient').addEventListener('click', ()=>{
+    const c = { id: uid(), nombre:'', tipo:'restaurante', fase:'prospecto', zona:'',
+      direccion:'', persona:'', telefono:'', email:'', producto:'', notas:'', visitas:[] };
+    data.clientes.unshift(c);
+    save(); renderClientes(); renderSeguimientos();
+    openFicha(c.id);
+  });
+
+  document.getElementById('clientFilters').addEventListener('click', e=>{
+    if(e.target.dataset.f){
+      clientFilter = e.target.dataset.f;
+      [...document.getElementById('clientFilters').children].forEach(c=>c.classList.remove('active'));
+      e.target.classList.add('active');
+      renderClientes();
+    }
+  });
+
+  function renderClientes(){
+    const body = document.getElementById('clientBody');
+    body.innerHTML = '';
+    let list = data.clientes;
+    if(clientFilter !== 'todos') list = list.filter(c=>c.fase===clientFilter);
+    document.getElementById('clientEmpty').style.display = list.length ? 'none':'block';
+    list.forEach(c=>{
+      const tr = document.createElement('tr');
+      const lv = lastVisit(c);
+      tr.innerHTML = `
+        <td data-label="Nombre"><strong>${esc(c.nombre)||'(sin nombre)'}</strong></td>
+        <td data-label="Tipo">${esc(cap(c.tipo))}</td>
+        <td data-label="Zona">${esc(c.zona||'—')}</td>
+        <td data-label="Fase">${badgeHtml(c.fase)}</td>
+        <td data-label="Contacto / Tel">${esc(c.persona||'—')}${c.telefono? ' · '+esc(c.telefono):''}</td>
+        <td data-label="Última visita">${lv && lv.fecha ? esc(lv.fecha) : '—'}</td>
+        <td data-label="Próximo paso" class="notes">${esc(lastVisitNote(c)||'—')}</td>
+        <td><button class="del-btn" title="Eliminar">✕</button></td>
+      `;
+      tr.addEventListener('click', (e)=>{
+        if(e.target.classList.contains('del-btn')) return;
+        openFicha(c.id);
+      });
+      tr.querySelector('.del-btn').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        if(confirm('¿Eliminar cliente "'+(c.nombre||'sin nombre')+'"?')){
+          data.clientes = data.clientes.filter(x=>x.id!==c.id);
+          save(); renderClientes(); renderSeguimientos();
+        }
+      });
+      body.appendChild(tr);
+    });
+    document.getElementById('statClientes').textContent = data.clientes.length;
+    document.getElementById('statVisitas').textContent = data.clientes.reduce((n,c)=>n+(c.visitas?c.visitas.length:0),0);
+  }
+  function cap(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+
+  // ---------- FICHA ----------
+  const overlay = document.getElementById('fichaOverlay');
+  const fichaFields = ['nombre','tipo','fase','zona','direccion','persona','telefono','email','producto','notas'];
+
+  function openFicha(id){
+    currentClientId = id;
+    const c = data.clientes.find(x=>x.id===id);
+    if(!c) return;
+    document.getElementById('fichaNombre').value = c.nombre || '';
+    document.getElementById('fichaTipo').value = c.tipo || 'restaurante';
+    document.getElementById('fichaFase').value = c.fase || 'prospecto';
+    document.getElementById('fichaZona').value = c.zona || '';
+    document.getElementById('fichaDireccion').value = c.direccion || '';
+    document.getElementById('fichaPersona').value = c.persona || '';
+    document.getElementById('fichaTelefono').value = c.telefono || '';
+    document.getElementById('fichaEmail').value = c.email || '';
+    document.getElementById('fichaProducto').value = c.producto || '';
+    document.getElementById('fichaNotas').value = c.notas || '';
+    renderVisits(c);
+    overlay.classList.add('open');
+  }
+  function closeFicha(){
+    overlay.classList.remove('open');
+    currentClientId = null;
+    renderClientes();
+    renderSeguimientos();
+  }
+  document.getElementById('fichaClose').addEventListener('click', closeFicha);
+  document.getElementById('fichaDoneBtn').addEventListener('click', closeFicha);
+  overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeFicha(); });
+
+  document.getElementById('deleteClientBtn').addEventListener('click', ()=>{
+    const c = data.clientes.find(x=>x.id===currentClientId);
+    if(!c) return;
+    if(confirm('¿Eliminar cliente "'+(c.nombre||'sin nombre')+'" y todas sus visitas?')){
+      data.clientes = data.clientes.filter(x=>x.id!==currentClientId);
+      save();
+      overlay.classList.remove('open');
+      currentClientId = null;
+      renderClientes(); renderSeguimientos();
+    }
+  });
+
+  // bind ficha top fields
+  const fichaFieldMap = {
+    fichaNombre:'nombre', fichaTipo:'tipo', fichaFase:'fase', fichaZona:'zona',
+    fichaDireccion:'direccion', fichaPersona:'persona', fichaTelefono:'telefono',
+    fichaEmail:'email', fichaProducto:'producto', fichaNotas:'notas'
+  };
+  Object.keys(fichaFieldMap).forEach(elId=>{
+    const el = document.getElementById(elId);
+    const evt = (el.tagName==='SELECT') ? 'change' : 'input';
+    el.addEventListener(evt, ()=>{
+      const c = data.clientes.find(x=>x.id===currentClientId);
+      if(!c) return;
+      c[fichaFieldMap[elId]] = el.value;
+      save();
+    });
+  });
+
+  // ---------- VISITAS ----------
+  document.getElementById('addVisit').addEventListener('click', ()=>{
+    const c = data.clientes.find(x=>x.id===currentClientId);
+    if(!c) return;
+    if(!c.visitas) c.visitas = [];
+    c.visitas.unshift({ id: uid(), fecha: todayISO(), notas:'', siguiente:'' });
+    save();
+    renderVisits(c);
+  });
+
+  function renderVisits(c){
+    const list = document.getElementById('visitList');
+    list.innerHTML = '';
+    const visitas = (c.visitas||[]).slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+    document.getElementById('visitEmpty').style.display = visitas.length ? 'none':'block';
+    visitas.forEach(v=>{
+      const div = document.createElement('div');
+      div.className = 'visit-item';
+      div.innerHTML = `
+        <button class="visit-del" title="Eliminar visita">✕</button>
+        <div class="visit-top">
+          <input type="date" class="visit-date" value="${esc(v.fecha)}" data-f="fecha" style="border:1px solid var(--line); border-radius:6px; padding:4px 7px;">
+        </div>
+        <textarea data-f="notas" placeholder="Qué se habló, qué se probó, feedback...">${esc(v.notas)}</textarea>
+        <div class="visit-next">
+          <label>📅 Siguiente contacto</label>
+          <input type="date" data-f="siguiente" value="${esc(v.siguiente)}">
+        </div>
+      `;
+      div.querySelectorAll('[data-f]').forEach(el=>{
+        el.addEventListener(el.type==='date'?'change':'input', ()=>{
+          v[el.dataset.f] = el.value;
+          save();
+        });
+      });
+      div.querySelector('.visit-del').addEventListener('click', ()=>{
+        if(confirm('¿Eliminar esta visita?')){
+          c.visitas = c.visitas.filter(x=>x.id!==v.id);
+          save();
+          renderVisits(c);
+        }
+      });
+      list.appendChild(div);
+    });
+  }
+
+  // ---------- SEGUIMIENTOS ----------
+  let segFilter = 'todos';
+  document.getElementById('segFilters').addEventListener('click', e=>{
+    if(e.target.dataset.f){
+      segFilter = e.target.dataset.f;
+      [...document.getElementById('segFilters').children].forEach(c=>c.classList.remove('active'));
+      e.target.classList.add('active');
+      renderSeguimientos();
+    }
+  });
+  document.getElementById('refreshSeg').addEventListener('click', renderSeguimientos);
+
+  function renderSeguimientos(){
+    const body = document.getElementById('segBody');
+    body.innerHTML = '';
+    let items = [];
+    data.clientes.forEach(c=>{
+      const nc = nextContact(c);
+      if(nc){
+        items.push({ id:c.id, nombre:c.nombre, zona:c.zona, fase:c.fase, proximoPaso:lastVisitNote(c), siguiente:nc, ultimaVisita: lastVisit(c) ? lastVisit(c).fecha : '' });
+      }
+    });
+    if(segFilter !== 'todos') items = items.filter(i=>dateClass(i.siguiente)===segFilter);
+    items.sort((a,b)=> a.siguiente.localeCompare(b.siguiente));
+
+    document.getElementById('segEmpty').style.display = items.length ? 'none':'block';
+    items.forEach(i=>{
+      const tr = document.createElement('tr');
+      const cls = dateClass(i.siguiente);
+      tr.innerHTML = `
+        <td data-label="Cliente"><strong>${esc(i.nombre)||'(sin nombre)'}</strong></td>
+        <td data-label="Zona">${esc(i.zona||'—')}</td>
+        <td data-label="Fase">${badgeHtml(i.fase)}</td>
+        <td data-label="Próximo paso" class="notes">${esc(i.proximoPaso||'—')}</td>
+        <td data-label="Siguiente contacto"><span class="date-tag ${cls}">${esc(i.siguiente)}</span></td>
+        <td data-label="Última visita">${esc(i.ultimaVisita||'—')}</td>
+      `;
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', ()=> openFicha(i.id));
+      body.appendChild(tr);
+    });
+    document.getElementById('statSeg').textContent = items.length;
+  }
+
+  // ---------- backup ----------
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'toufood_crm_backup_' + todayISO() + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById('importBtn').addEventListener('click', ()=>{
+    document.getElementById('importFile').click();
+  });
+  document.getElementById('importFile').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const imported = JSON.parse(reader.result);
+        if(!imported.clientes) throw new Error('formato');
+        if(confirm('Esto reemplazará los datos actuales por los del archivo importado. ¿Continuar?')){
+          data = imported;
+          save(); renderClientes(); renderSeguimientos();
+        }
+      }catch(err){
+        alert('No se pudo leer el archivo. Asegúrate de que es un backup exportado desde este CRM.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  // ---------- init ----------
+  renderClientes();
+  renderSeguimientos();
+  save();
+})();
+</script>
+
+</body>
+</html>
