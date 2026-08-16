@@ -188,6 +188,27 @@
     justify-content:space-between; align-items:center; background:var(--line-soft);
   }
 
+  #printSheet{ display:none; }
+
+  @media print{
+    body.print-ficha > *:not(#printSheet){ display:none !important; }
+    body.print-ficha #printSheet{ display:block !important; }
+    #printSheet{
+      font-family:'Segoe UI', system-ui, sans-serif; color:#222; padding:0 6px;
+    }
+    #printSheet h1{ font-size:20px; margin:0 0 2px; }
+    #printSheet .sub{ font-size:12px; color:#666; margin-bottom:16px; }
+    #printSheet .grid{ display:grid; grid-template-columns:1fr 1fr; gap:6px 20px; margin-bottom:18px; font-size:13px; }
+    #printSheet .grid div b{ display:block; font-size:10px; text-transform:uppercase; color:#888; font-weight:700; }
+    #printSheet .notes-block{ font-size:13px; margin-bottom:18px; }
+    #printSheet .notes-block b{ display:block; font-size:10px; text-transform:uppercase; color:#888; margin-bottom:3px; }
+    #printSheet h2{ font-size:14px; border-bottom:1px solid #ccc; padding-bottom:4px; margin:18px 0 10px; }
+    #printSheet .visit{ margin-bottom:12px; font-size:13px; page-break-inside:avoid; }
+    #printSheet .visit .vdate{ font-weight:700; }
+    #printSheet .visit .vnext{ color:#a6491f; font-size:12px; margin-top:2px; }
+    #printSheet .visit p{ margin:4px 0 0; white-space:pre-wrap; }
+  }
+
   @media (max-width:720px){
     header{ padding:14px 16px; } main{ padding:14px 16px 50px; } .stats{ display:none; }
     table, thead, tbody, tr, td{ display:block; width:100%; }
@@ -359,10 +380,15 @@
     </div>
     <div class="ficha-footer">
       <button class="btn" id="deleteClientBtn" style="color:var(--danger); border-color:var(--danger);">Eliminar cliente</button>
-      <button class="btn primary" id="fichaDoneBtn">Hecho</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="printFichaBtn">🖨️ Imprimir ficha</button>
+        <button class="btn primary" id="fichaDoneBtn">Hecho</button>
+      </div>
     </div>
   </div>
 </div>
+
+<div id="printSheet"></div>
 
 <script>
 (function(){
@@ -532,6 +558,42 @@
   document.getElementById('fichaClose').addEventListener('click', closeFicha);
   document.getElementById('fichaDoneBtn').addEventListener('click', closeFicha);
   overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeFicha(); });
+
+  document.getElementById('printFichaBtn').addEventListener('click', ()=>{
+    const c = data.clientes.find(x=>x.id===currentClientId);
+    if(!c) return;
+    const visitas = (c.visitas||[]).slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+    const visitasHtml = visitas.length ? visitas.map(v=>`
+      <div class="visit">
+        <span class="vdate">${esc(v.fecha)||'(sin fecha)'}</span>
+        ${v.siguiente ? `<div class="vnext">📅 Siguiente contacto: ${esc(v.siguiente)}</div>` : ''}
+        <p>${esc(v.notas)||'—'}</p>
+      </div>
+    `).join('') : '<p style="font-size:13px;color:#888;">Sin visitas registradas.</p>';
+
+    document.getElementById('printSheet').innerHTML = `
+      <h1>${esc(c.nombre)||'(sin nombre)'}</h1>
+      <div class="sub">Töufood · Ficha de cliente — ${todayISO()}</div>
+      <div class="grid">
+        <div><b>Tipo</b>${esc(cap(c.tipo))||'—'}</div>
+        <div><b>Fase</b>${esc(cap(c.fase))||'—'}</div>
+        <div><b>Zona / Provincia</b>${esc(c.zona)||'—'}</div>
+        <div><b>Dirección</b>${esc(c.direccion)||'—'}</div>
+        <div><b>Persona de contacto</b>${esc(c.persona)||'—'}</div>
+        <div><b>Teléfono</b>${esc(c.telefono)||'—'}</div>
+        <div><b>Email</b>${esc(c.email)||'—'}</div>
+        <div><b>Producto de interés</b>${esc(c.producto)||'—'}</div>
+      </div>
+      ${c.notas ? `<div class="notes-block"><b>Notas generales</b>${esc(c.notas)}</div>` : ''}
+      <h2>Historial de visitas (${visitas.length})</h2>
+      ${visitasHtml}
+    `;
+    document.body.classList.add('print-ficha');
+    window.print();
+  });
+  window.addEventListener('afterprint', ()=>{
+    document.body.classList.remove('print-ficha');
+  });
 
   document.getElementById('deleteClientBtn').addEventListener('click', ()=>{
     const c = data.clientes.find(x=>x.id===currentClientId);
